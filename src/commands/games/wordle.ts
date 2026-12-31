@@ -38,6 +38,26 @@ interface SubmittedGuess {
 	readonly word: string;
 }
 
+function knownScores(letter: string, guesses: readonly SubmittedGuess[]): (LetterScore | undefined)[] {
+	const correctPositions = new Set<number>();
+	let knownCopies = 0;
+	let guessed = false;
+
+	for (const { word, scores } of guesses) {
+		let matches = 0;
+		for (const [index, score] of scores.entries()) {
+			if (word[index] !== letter) continue;
+			guessed = true;
+			if (score === "correct") correctPositions.add(index);
+			if (score !== "absent") matches += 1;
+		}
+		knownCopies = Math.max(knownCopies, matches, correctPositions.size);
+	}
+
+	if (!knownCopies) return [guessed ? "absent" : undefined];
+	return Array.from({ length: knownCopies }, (_, index) => (index < correctPositions.size ? "correct" : "present"));
+}
+
 interface WordLists {
 	readonly allowed: ReadonlySet<string>;
 	readonly solutions: readonly string[];
@@ -45,6 +65,13 @@ interface WordLists {
 
 const wordLength = 5;
 const maxGuesses = 6;
+const alphabet = Array.from("abcdefghijklmnopqrstuvwxyz");
+const letterRows = [
+	{ score: "correct", icon: "🟩", label: "Correct position" },
+	{ score: "present", icon: "🟧", label: "Wrong position" },
+	{ score: "absent", icon: "❌", label: "Absent" },
+	{ score: undefined, icon: "❔", label: "Unguessed" },
+] as const;
 let wordLists: WordLists | undefined;
 
 const parseWords = (text: string): string[] =>
@@ -156,6 +183,28 @@ export class Wordle extends Command {
 		}
 	}
 
+	private renderLetters(): HTMLElement {
+		const entries = alphabet.flatMap((letter) =>
+			knownScores(letter, this.guesses).map((score) => ({ letter, score })),
+		);
+
+		const letters = document.createElement("span");
+		letters.className = "wordle-letters";
+		for (const { score, icon, label } of letterRows) {
+			const row = document.createElement("span");
+			const matches = entries
+				.filter((entry) => entry.score === score)
+				.map((entry) => entry.letter)
+				.join(" ")
+				.toUpperCase();
+			row.textContent = `${icon} ${matches}`;
+			row.setAttribute("role", "group");
+			row.setAttribute("aria-label", `${label}: ${matches || "none"}`);
+			letters.append(row);
+		}
+		return letters;
+	}
+
 	private render(): void {
 		if (!this.board) return;
 		const heading = document.createElement("span");
@@ -192,7 +241,7 @@ export class Wordle extends Command {
 		const instructions = document.createElement("span");
 		instructions.className = "wordle-instructions";
 		instructions.textContent = "Type letters · Backspace edits · Enter submits · Esc quits";
-		this.board.replaceChildren(heading, grid, message, instructions);
+		this.board.replaceChildren(heading, grid, this.renderLetters(), message, instructions);
 	}
 
 	private heading(): string {

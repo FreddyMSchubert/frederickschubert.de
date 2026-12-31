@@ -287,6 +287,12 @@ body {
 	background: #3a3a3c;
 }
 
+.wordle-letters {
+	display: grid;
+	margin-top: 12px;
+	text-shadow: none;
+}
+
 .wordle-message {
 	min-height: 24px;
 	margin-top: 8px;
