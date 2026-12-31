@@ -57,11 +57,10 @@ export class Command {
 	}
 
 	run(_args: readonly string[]): CommandResult | Promise<CommandResult> {
-		void _args;
 		return undefined;
 	}
 
 	handleInput(_event: KeyboardEvent): void {
-		void _event;
+		// By default, a command ignores keyboard input.
 	}
 }

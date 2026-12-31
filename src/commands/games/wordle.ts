@@ -82,6 +82,7 @@ export class Wordle extends Command {
 		this.board = this.output.write();
 		this.board.classList.add("wordle");
 		this.render();
+		this.terminal.scrollTop = this.terminal.scrollHeight;
 		return new Promise<string>((resolve) => {
 			this.resolve = resolve;
 		});
