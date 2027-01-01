@@ -128,10 +128,6 @@ body {
 	white-space: normal;
 }
 
-.about-page[hidden] {
-	display: none;
-}
-
 .about-header {
 	display: grid;
 	grid-template-columns: 112px 1fr;

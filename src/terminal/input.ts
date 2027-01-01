@@ -22,7 +22,18 @@ const input = requiredElement("#input");
 const inputLine = requiredElement("#input-line");
 const prompt = requiredElement(".prompt");
 const terminal = requiredElement("#terminal");
-const filesystem = new FileSystem();
+const aboutPage = requiredElement(".about-page");
+const emailLink = requiredElement('.about-page a[href^="mailto:"]');
+const emailText = requiredElement('.about-page a[href^="mailto:"] span');
+
+function aboutContent(): string {
+	const email = `hello${new Date().getFullYear()}@frederickschubert.de`;
+	emailLink.setAttribute("href", `mailto:${email}`);
+	emailText.textContent = email;
+	return aboutPage.outerHTML;
+}
+
+const filesystem = new FileSystem(aboutContent);
 const easterEggs = new EasterEggs();
 const screen = new CommandOutput(terminal, inputLine);
 const runner = new CommandRunner(commands, { easterEggs, filesystem, inputLine, terminal });
@@ -217,6 +228,7 @@ async function runStartupSequence(): Promise<void> {
 	setInput("about");
 	renderInput();
 	await submitCommand();
+	aboutPage.remove();
 	startupLocked = false;
 }
 

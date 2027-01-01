@@ -1,21 +1,5 @@
 const user = "guest";
 const home = "/home/guest";
-const about = `<span class="about-page">
-	<span class="about-header">
-		<img class="about-avatar" src="https://github.com/FreddyMSchubert.png" alt="Portrait of Frederick M. Schubert">
-		<span class="about-identity">
-			<strong class="about-name">Frederick M. Schubert</strong>
-			<span class="about-subtitle">Software engineer</span>
-		</span>
-	</span>
-	<span class="about-links" aria-label="Links">
-		<a class="about-link" href="https://github.com/FreddyMSchubert" target="_blank" rel="noreferrer"><strong>GitHub</strong><span>github.com/FreddyMSchubert</span></a>
-		<a class="about-link" href="https://www.linkedin.com/in/frederick-m-schubert/" target="_blank" rel="noreferrer"><strong>LinkedIn</strong><span>linkedin.com/in/frederick-m-schubert</span></a>
-		<a class="about-link" href="mailto:hello2025@frederickschubert.de"><strong>Email</strong><span>hello2025@frederickschubert.de</span></a>
-		<a class="about-link" href="https://www.youtube.com/@FrederickSchubert" target="_blank" rel="noreferrer"><strong>YouTube</strong><span>@FrederickSchubert</span></a>
-	</span>
-	<span class="about-fact">Fun fact: this is a functional terminal — type 'man' or 'games'.</span>
-</span>`;
 
 interface DirectoryNode {
 	readonly type: "dir";
@@ -32,7 +16,7 @@ type FileSystemNode = DirectoryNode | FileNode;
 const dir = (children: Record<string, FileSystemNode>): DirectoryNode => ({ type: "dir", children });
 const file = (content = ""): FileNode => ({ type: "file", content });
 
-function createFilesystem(): DirectoryNode {
+function createFilesystem(about: () => string): DirectoryNode {
 	return dir({
 		bin: dir({}),
 		dev: dir({}),
@@ -47,7 +31,12 @@ function createFilesystem(): DirectoryNode {
 			bin: dir({}),
 			local: dir({ bin: dir({}) }),
 			share: dir({
-				"about.txt": file(about),
+				"about.txt": {
+					type: "file",
+					get content() {
+						return about();
+					},
+				},
 			}),
 		}),
 		var: dir({ log: dir({}) }),
@@ -55,12 +44,15 @@ function createFilesystem(): DirectoryNode {
 }
 
 export class FileSystem {
-	private root: DirectoryNode = createFilesystem();
+	private root: DirectoryNode;
 	private cwd = home;
 	private oldcwd = home;
 
-	constructor() {
-		this.reset();
+	private readonly about: () => string;
+
+	constructor(about: () => string) {
+		this.about = about;
+		this.root = createFilesystem(about);
 	}
 
 	cleanPath(path: string): string {
@@ -327,7 +319,7 @@ export class FileSystem {
 	}
 
 	reset(): string {
-		this.root = createFilesystem();
+		this.root = createFilesystem(this.about);
 		this.cwd = home;
 		this.oldcwd = home;
 		return "filesystem reset";
