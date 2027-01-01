@@ -1,6 +1,7 @@
 name: Deploy release
 
 on:
+    workflow_dispatch:
     release:
         types: [published]
 
@@ -16,10 +17,9 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - name: Check out release
+            - name: Check out deployment source
               uses: actions/checkout@v6
               with:
-                  ref: ${{ github.event.release.tag_name }}
                   persist-credentials: false
 
             - name: Set up Node.js
@@ -31,13 +31,13 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
-            - name: Verify and build release
+            - name: Verify and build site
               run: npm run verify
 
             - name: Install FTP client
               run: sudo apt-get update && sudo apt-get install --yes lftp
 
-            - name: Deploy
+            - name: Deploy via explicit FTPS
               env:
                   FTP_HOST: ${{ secrets.FTP_HOST }}
                   FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -51,11 +51,16 @@ jobs:
                       set cmd:fail-exit true;
                       set net:max-retries 1;
                       set net:timeout 15;
-                      set sftp:auto-confirm true;
-                      set sftp:connect-program \"ssh -a -x -o ConnectTimeout=15 -o ConnectionAttempts=1\";
-                      open --user \"${FTP_USERNAME}\" --env-password -p 22 \"sftp://${FTP_HOST}\";
+                      set ftp:ssl-allow true;
+                      set ftp:ssl-auth TLS;
+                      set ftp:ssl-force true;
+                      set ftp:ssl-protect-data true;
+                      set ftp:ssl-protect-list true;
+                      set ssl:verify-certificate true;
+                      set ssl:check-hostname true;
+                      open --user \"${FTP_USERNAME}\" --env-password -p 21 \"ftp://${FTP_HOST}\";
                       cls -1 > /dev/null;
-                      echo ::notice::SFTP login and listing succeeded;
+                      echo ::notice::FTPS login and listing succeeded;
 
                       set xfer:use-temp-file true;
                       set xfer:temp-file-name *.tmp;
@@ -68,6 +73,6 @@ jobs:
                       mirror --reverse --delete --only-missing --no-perms ./ ./;
                       bye;
                     "; then
-                    echo "::error::SFTP failed; the last successful notice identifies the rejected operation"
+                    echo "::error::FTPS deployment failed"
                     exit 1
                   fi
